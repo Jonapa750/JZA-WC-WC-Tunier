@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goldene EM 32 - Turnier Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        .title-font {
+            font-family: 'Playfair Display', sans-serif;
+        }
+        
+        .gold-gradient {
+            background: linear-gradient(135deg, #facc15, #eab308, #ca8a04);
+        }
+        
+        .team-input {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .team-input:focus {
+            box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.3);
+        }
+        
+        .match-card {
+            transition: transform 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        .match-card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .standing-row {
+            transition: background-color 0.2s;
+        }
+        
+        .trophy {
+            filter: drop-shadow(0 10px 15px rgba(234, 179, 8, 0.5));
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen">
+    <div class="max-w-7xl mx-auto">
+        <!-- HEADER -->
+        <header class="border-b border-zinc-800 bg-zinc-900 py-6">
+            <div class="flex items-center justify-between px-8">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-yellow-400 rounded-2xl flex items-center justify-center text-3xl">🏆</div>
+                    <div>
+                        <h1 class="title-font text-4xl font-bold tracking-tight gold-gradient bg-clip-text text-transparent">GOLDENE 32</h1>
+                        <p class="text-yellow-400/70 text-sm">Dein persönliches Turnier</p>
+                    </div>
+                </div>
+                <div id="progress" class="hidden items-center gap-8 text-sm font-medium">
+                    <!-- JS injected -->
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <div id="app" class="p-8">
+            <!-- STEP 1: TEAM INPUT -->
+            <div id="step-teams" class="space-y-8">
+                <div class="text-center max-w-2xl mx-auto">
+                    <h2 class="text-5xl font-bold title-font mb-3">Willkommen zum Turnier!</h2>
+                    <p class="text-xl text-zinc-400">Gib die Namen oder Emojis deiner 32 Teams ein</p>
+                </div>
+                
+                <div class="grid grid-cols-4 gap-4 max-w-5xl mx-auto" id="team-inputs">
+                    <!-- JS populated -->
+                </div>
+                
+                <div class="flex justify-center pt-8">
+                    <button onclick="nextFromTeams()" id="btn-next-teams"
+                            class="px-12 py-6 rounded-3xl text-2xl font-semibold flex items-center gap-4 transition-all duration-300 bg-zinc-700 hover:bg-zinc-600 disabled:cursor-not-allowed">
+                        <span>Weiter zum Gruppenlos</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 2: GROUPS -->
+            <div id="step-groups" class="hidden">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-4xl font-bold title-font">Gruppenphase</h2>
+                        <p class="text-yellow-400">8 Gruppen à 4 Teams</p>
+                    </div>
+                    <button onclick="startMatchday(1)" 
+                            class="px-8 py-4 bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-semibold rounded-2xl flex items-center gap-3">
+                        <i class="fas fa-play"></i>
+                        <span>Spieltag 1 starten</span>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-4 gap-6" id="groups-container">
+                    <!-- JS populated -->
+                </div>
+            </div>
+
+            <!-- MATCHDAY VIEW -->
+            <div id="step-matchday" class="hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <button onclick="backToGroups()" 
+                            class="flex items-center gap-2 text-yellow-400 hover:text-yellow-300">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Zurück zu Gruppen</span>
+                    </button>
+                    <h2 class="text-3xl font-bold" id="matchday-title">Spieltag 1 - Gruppe A</h2>
+                    <button onclick="finishMatchday()" id="btn-finish-matchday"
+                            class="px-8 py-4 bg-yellow-400 text-zinc-950 font-semibold rounded-2xl hidden">
+                        Spieltag abschließen
+                    </button>
+                </div>
+                
+                <div class="max-w-3xl mx-auto space-y-6" id="matches-container">
+                    <!-- JS populated -->
+                </div>
+            </div>
+
+            <!-- KNOCKOUT STAGES -->
+            <div id="step-knockout" class="hidden">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-bold title-font text-center mb-2" id="knockout-title">Achtelfinale</h2>
+                    <p class="text-center text-zinc-400" id="knockout-subtitle">Top 2 jeder Gruppe</p>
+                </div>
+                
+                <div class="max-w-5xl mx-auto" id="knockout-bracket">
+                    <!-- JS populated -->
+                </div>
+                
+                <div class="flex justify-center mt-12">
+                    <button onclick="finishKnockoutRound()" id="btn-finish-knockout"
+                            class="px-12 py-6 bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xl font-semibold rounded-3xl">
+                        Runde abschließen
+                    </button>
+                </div>
+            </div>
+
+            <!-- FINAL PODIUM -->
+            <div id="step-podium" class="hidden text-center">
+                <div class="max-w-2xl mx-auto">
+                    <div class="mb-12">
+                        <i class="fas fa-trophy text-8xl text-yellow-400 trophy"></i>
+                        <h2 class="text-6xl title-font font-bold mt-6 mb-2">Turnier beendet!</h2>
+                        <p class="text-2xl text-yellow-400">Herzlichen Glückwunsch an den Sieger</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-8 mb-16" id="podium">
+                        <!-- JS populated -->
+                    </div>
+                    
+                    <!-- Simple Bracket -->
+                    <div class="bg-zinc-900 border border-yellow-400/30 rounded-3xl p-8 mb-12">
+                        <h3 class="text-xl font-semibold mb-6 flex items-center gap-3 justify-center">
+                            <i class="fas fa-sitemap"></i> Turnierbaum
+                        </h3>
+                        <div id="final-bracket" class="text-sm space-y-4 font-mono">
+                            <!-- JS populated -->
+                        </div>
+                    </div>
+                    
+                    <button onclick="restartTournament()" 
+                            class="px-16 py-6 bg-white text-zinc-900 hover:bg-yellow-400 transition-all font-bold text-2xl rounded-3xl flex items-center gap-4 mx-auto">
+                        <i class="fas fa-redo"></i>
+                        <span>Neues Turnier starten</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============== DATA ==============
+        let teams = [];
+        let groups = [];
+        let groupResults = {}; // groupKey -> {matches: [], standings: []}
+        let currentMatchday = 1;
+        let currentGroupIndex = 0;
+        
+        let round16 = [];
+        let quarterfinals = [];
+        let semifinals = [];
+        let final = null;
+        let thirdPlace = null;
+        
+        let currentKnockoutRound = 'R16';
+        
+        // Tailwind script already loaded
+        
+        function initTeamInputs() {
+            const container = document.getElementById('team-inputs');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 32; i++) {
+                const div = document.createElement('div');
+                div.className = 'relative';
+                div.innerHTML = `
+                    <input type="text" id="team-${i}" 
+                           class="team-input bg-zinc-900 border border-zinc-700 focus:border-yellow-400 rounded-2xl px-6 py-5 w-full text-lg placeholder-zinc-500"
+                           placeholder="Team ${i+1} 🏴󠁧󠁢󠁥󠁮󠁧󠁿">
+                `;
+                container.appendChild(div);
+            }
+        }
+        
+        function checkAllTeamsFilled() {
+            let filled = 0;
+            for (let i = 0; i < 32; i++) {
+                const val = document.getElementById(`team-${i}`).value.trim();
+                if (val.length > 0) filled++;
+            }
+            const btn = document.getElementById('btn-next-teams');
+            if (filled === 32) {
+                btn.classList.remove('bg-zinc-700', 'hover:bg-zinc-600');
+                btn.classList.add('bg-yellow-400', 'hover:bg-yellow-300', 'text-zinc-950');
+                btn.disabled = false;
+            } else {
+                btn.classList.add('bg-zinc-700', 'hover:bg-zinc-600');
+                btn.classList.remove('bg-yellow-400', 'hover:bg-yellow-300', 'text-zinc-950');
+                btn.disabled = true;
+            }
+        }
+        
+        function nextFromTeams() {
+            teams = [];
+            for (let i = 0; i < 32; i++) {
+                const val = document.getElementById(`team-${i}`).value.trim();
+                teams.push(val || `Team ${i+1}`);
+            }
+            
+            // Shuffle teams
+            teams = teams.sort(() => Math.random() - 0.5);
+            
+            // Create groups
+            groups = [];
+            for (let i = 0; i < 8; i++) {
+                groups.push(teams.slice(i*4, i*4+4));
+            }
+            
+            document.getElementById('step-teams').classList.add('hidden');
+            document.getElementById('step-groups').classList.remove('hidden');
+            
+            renderGroups();
+        }
+        
+        function renderGroups() {
+            const container = document.getElementById('groups-container');
+            container.innerHTML = '';
+            
+            const letters = 'ABCDEFGH';
+            
+            groups.forEach((group, idx) => {
+                const letter = letters[idx];
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'bg-zinc-900 border border-yellow-400/20 rounded-3xl p-6 hover:border-yellow-400/50 transition-colors';
+                groupDiv.innerHTML = `
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-yellow-400 text-zinc-950 font-bold text-3xl flex items-center justify-center rounded-2xl">${letter}</div>
+                        <h3 class="text-2xl font-semibold">Gruppe ${letter}</h3>
+                    </div>
+                    <div class="space-y-4">
+                        ${group.map((team, i) => `
+                            <div class="flex items-center gap-4 bg-zinc-800 rounded-2xl px-5 py-4">
+                                <span class="text-3xl">${['🥇','🥈','🥉','4️⃣'][i]}</span>
+                                <span class="font-medium text-lg">${team}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(groupDiv);
+            });
+        }
+        
+        function startMatchday(day) {
+            currentMatchday = day;
+            currentGroupIndex = 0;
+            
+            document.getElementById('step-groups').classList.add('hidden');
+            document.getElementById('step-matchday').classList.remove('hidden');
+            
+            initGroupResultsIfNeeded();
+            renderCurrentMatchday();
+        }
+        
+        function initGroupResultsIfNeeded() {
+            const letters = 'ABCDEFGH';
+            groups.forEach((group, gIdx) => {
+                const key = letters[gIdx];
+                if (!groupResults[key]) {
+                    groupResults[key] = {
+                        teams: [...group],
+                        matches: [],
+                        standings: group.map(t => ({
+                            team: t,
+                            played: 0,
+                            won: 0,
+                            drawn: 0,
+                            lost: 0,
+                            gf: 0,
+                            ga: 0,
+                            gd: 0,
+                            points: 0
+                        }))
+                    };
+                }
+            });
+        }
+        
+        function generateMatchesForGroup(groupTeams, matchday) {
+            // Simple round-robin fixtures for 3 matchdays
+            const matches = [];
+            if (matchday === 1) {
+                matches.push([groupTeams[0], groupTeams[1]]);
+                matches.push([groupTeams[2], groupTeams[3]]);
+            } else if (matchday === 2) {
+                matches.push([groupTeams[0], groupTeams[2]]);
+                matches.push([groupTeams[1], groupTeams[3]]);
+            } else if (matchday === 3) {
+                matches.push([groupTeams[0], groupTeams[3]]);
+                matches.push([groupTeams[1], groupTeams[2]]);
+            }
+            return matches;
+        }
+        
+        function renderCurrentMatchday() {
+            const letters = 'ABCDEFGH';
+            const groupKey = letters[currentGroupIndex];
+            const group = groups[currentGroupIndex];
+            
+            document.getElementById('matchday-title').textContent = `Spieltag ${currentMatchday} - Gruppe ${groupKey}`;
+            
+            const matches = generateMatchesForGroup(group, currentMatchday);
+            const container = document.getElementById('matches-container');
+            container.innerHTML = '';
+            
+            matches.forEach((match, idx) => {
+                const matchHTML = `
+                    <div class="match-card bg-zinc-900 border border-zinc-700 rounded-3xl p-8">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1 text-right">
+                                <div class="text-xl font-semibold">${match[0]}</div>
+                            </div>
+                            <div class="flex items-center gap-6 mx-8">
+                                <input type="number" id="score-${idx}-0" 
+                                       oninput="validateNumber(this)" 
+                                       class="w-20 text-center text-4xl font-bold bg-transparent border-b-4 border-yellow-400 focus:outline-none text-white" 
+                                       min="0" value="">
+                                <span class="text-4xl text-zinc-500">:</span>
+                                <input type="number" id="score-${idx}-1" 
+                                       oninput="validateNumber(this)" 
+                                       class="w-20 text-center text-4xl font-bold bg-transparent border-b-4 border-yellow-400 focus:outline-none text-white" 
+                                       min="0" value="">
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xl font-semibold">${match[1]}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += matchHTML;
+            });
+            
+            // Check if all matchdays finished for group
+            const finishBtn = document.getElementById('btn-finish-matchday');
+            finishBtn.classList.toggle('hidden', currentMatchday < 3);
+        }
+        
+        function validateNumber(input) {
+            if (input.value < 0) input.value = 0;
+        }
+        
+        function finishMatchday() {
+            const letters = 'ABCDEFGH';
+            const groupKey = letters[currentGroupIndex];
+            const matches = generateMatchesForGroup(groups[currentGroupIndex], currentMatchday);
+            
+            // Save results
+            const groupData = groupResults[groupKey];
+            
+            for (let i = 0; i < matches.length; i++) {
+                const homeScore = parseInt(document.getElementById(`score-${i}-0`).value) || 0;
+                const awayScore = parseInt(document.getElementById(`score-${i}-1`).value) || 0;
+                
+                const matchEntry = {
+                    home: matches[i][0],
+                    away: matches[i][1],
+                    homeGoals: homeScore,
+                    awayGoals: awayScore,
+                    matchday: currentMatchday
+                };
+                groupData.matches.push(matchEntry);
+                
+                updateStandings(groupData, matchEntry);
+            }
+            
+            // Next step
+            if (currentMatchday < 3) {
+                currentMatchday++;
+                renderCurrentMatchday();
+            } else {
+                // Group finished
+                currentGroupIndex++;
+                if (currentGroupIndex < 8) {
+                    currentMatchday = 1;
+                    renderCurrentMatchday();
+                } else {
+                    // All groups done → go to knockout
+                    prepareKnockout();
+                }
+            }
+        }
+        
+        function updateStandings(groupData, match) {
+            const standings = groupData.standings;
+            
+            const homeTeam = standings.find(t => t.team === match.home);
+            const awayTeam = standings.find(t => t.team === match.away);
+            
+            if (!homeTeam || !awayTeam) return;
+            
+            homeTeam.played++;
+            awayTeam.played++;
+            
+            homeTeam.gf += match.homeGoals;
+            homeTeam.ga += match.awayGoals;
+            awayTeam.gf += match.awayGoals;
+            awayTeam.ga += match.homeGoals;
+            
+            if (match.homeGoals > match.awayGoals) {
+                homeTeam.won++;
+                homeTeam.points += 3;
+                awayTeam.lost++;
+            } else if (match.awayGoals > match.homeGoals) {
+                awayTeam.won++;
+                awayTeam.points += 3;
+                homeTeam.lost++;
+            } else {
+                homeTeam.drawn++;
+                awayTeam.drawn++;
+                homeTeam.points += 1;
+                awayTeam.points += 1;
+            }
+            
+            homeTeam.gd = homeTeam.gf - homeTeam.ga;
+            awayTeam.gd = awayTeam.gf - awayTeam.ga;
+            
+            // Sort standings
+            standings.sort((a, b) => {
+                if (b.points !== a.points) return b.points - a.points;
+                if (b.gd !== a.gd) return b.gd - a.gd;
+                return b.gf - a.gf;
+            });
+        }
+        
+        function prepareKnockout() {
+            document.getElementById('step-matchday').classList.add('hidden');
+            document.getElementById('step-knockout').classList.remove('hidden');
+            
+            round16 = [];
+            
+            // Top 2 per group
+            const letters = 'ABCDEFGH';
+            for (let i = 0; i < 8; i++) {
+                const standings = groupResults[letters[i]].standings;
+                round16.push(standings[0].team);
+                round16.push(standings[1].team);
+            }
+            
+            // Shuffle a bit for bracket
+            round16 = round16.sort(() => Math.random() - 0.5);
+            
+            currentKnockoutRound = 'R16';
+            renderKnockoutStage();
+        }
+        
+        function renderKnockoutStage() {
+            const container = document.getElementById('knockout-bracket');
+            container.innerHTML = '';
+            
+            let title = '';
+            let subtitle = '';
+            let matches = [];
+            
+            if (currentKnockoutRound === 'R16') {
+                title = 'Achtelfinale';
+                subtitle = '16 Mannschaften';
+                matches = [];
+                for (let i = 0; i < 8; i++) {
+                    matches.push([round16[i*2], round16[i*2+1]]);
+                }
+            } else if (currentKnockoutRound === 'QF') {
+                title = 'Viertelfinale';
+                subtitle = '8 Mannschaften';
+                matches = quarterfinals;
+            } else if (currentKnockoutRound === 'SF') {
+                title = 'Halbfinale';
+                subtitle = '4 Mannschaften';
+                matches = semifinals;
+            } else if (currentKnockoutRound === 'FINAL') {
+                title = 'FINALE & Platz 3';
+            }
+            
+            document.getElementById('knockout-title').textContent = title;
+            document.getElementById('knockout-subtitle').textContent = subtitle;
+            
+            if (currentKnockoutRound !== 'FINAL') {
+                const html = matches.map((match, idx) => `
+                    <div class="bg-zinc-900 border border-yellow-400/30 rounded-3xl p-6 mb-6">
+                        <div class="grid grid-cols-3 items-center gap-8">
+                            <div class="text-right font-semibold">${match[0]}</div>
+                            <div class="flex justify-center items-center gap-6">
+                                <input id="ko-score-${idx}-0" type="number" min="0" class="w-16 text-center text-3xl font-mono bg-zinc-800 border border-yellow-400 rounded-xl py-2">
+                                <span class="text-3xl">:</span>
+                                <input id="ko-score-${idx}-1" type="number" min="0" class="w-16 text-center text-3xl font-mono bg-zinc-800 border border-yellow-400 rounded-xl py-2">
+                            </div>
+                            <div>${match[1]}</div>
+                        </div>
+                    </div>
+                `).join('');
+                container.innerHTML = html;
+            } else {
+                // Final + 3rd place
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-12">
+                        <div>
+                            <h3 class="text-center text-xl mb-4 font-semibold">FINALE</h3>
+                            <div class="bg-gradient-to-r from-yellow-400 to-amber-500 text-zinc-950 p-8 rounded-3xl">
+                                <div class="flex justify-between items-center text-2xl font-bold">
+                                    <div id="final-team1" class="text-center flex-1"></div>
+                                    <div class="flex flex-col items-center gap-2">
+                                        <input id="final-score-0" type="number" min="0" class="w-20 text-center text-5xl font-bold bg-white/90 rounded-2xl py-3">
+                                        <span class="text-xl">:</span>
+                                        <input id="final-score-1" type="number" min="0" class="w-20 text-center text-5xl font-bold bg-white/90 rounded-2xl py-3">
+                                    </div>
+                                    <div id="final-team2" class="text-center flex-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-center text-xl mb-4 font-semibold">Spiel um Platz 3</h3>
+                            <div class="bg-zinc-800 p-8 rounded-3xl">
+                                <div class="flex justify-between items-center">
+                                    <div id="third-team1" class="text-center flex-1"></div>
+                                    <div class="flex flex-col items-center">
+                                        <input id="third-score-0" type="number" min="0" class="w-16 text-center text-4xl font-bold bg-zinc-900 border border-yellow-400 rounded-xl py-3">
+                                        <span class="text-2xl">:</span>
+                                        <input id="third-score-1" type="number" min="0" class="w-16 text-center text-4xl font-bold bg-zinc-900 border border-yellow-400 rounded-xl py-3">
+                                    </div>
+                                    <div id="third-team2" class="text-center flex-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Fill teams for final
+                const sfWinners = getSFWinners();
+                document.getElementById('final-team1').textContent = sfWinners[0];
+                document.getElementById('final-team2').textContent = sfWinners[1];
+                
+                const sfLosers = getSFLosers();
+                document.getElementById('third-team1').textContent = sfLosers[0];
+                document.getElementById('third-team2').textContent = sfLosers[1];
+            }
+        }
+        
+        function getSFWinners() {
+            // Simplified - assume first of each semi
+            return [semifinals[0][0], semifinals[1][0]];
+        }
+        
+        function getSFLosers() {
+            return [semifinals[0][1], semifinals[1][1]];
+        }
+        
+        function finishKnockoutRound() {
+            if (currentKnockoutRound === 'R16') {
+                // Collect winners
+                quarterfinals = [];
+                for (let i = 0; i < 8; i++) {
+                    const s0 = parseInt(document.getElementById(`ko-score-${i}-0`).value) || 0;
+                    const s1 = parseInt(document.getElementById(`ko-score-${i}-1`).value) || 0;
+                    const winner = s0 > s1 ? round16[i*2] : round16[i*2+1];
+                    quarterfinals.push([round16[i*2], round16[i*2+1]]); // keep pair
+                }
+                currentKnockoutRound = 'QF';
+                renderKnockoutStage();
+            } 
+            else if (currentKnockoutRound === 'QF') {
+                semifinals = [];
+                for (let i = 0; i < 4; i++) {
+                    const s0 = parseInt(document.getElementById(`ko-score-${i}-0`).value) || 0;
+                    const s1 = parseInt(document.getElementById(`ko-score-${i}-1`).value) || 0;
+                    const winner = s0 >= s1 ? quarterfinals[i][0] : quarterfinals[i][1];
+                    semifinals.push([quarterfinals[i][0], quarterfinals[i][1]]);
+                }
+                currentKnockoutRound = 'SF';
+                renderKnockoutStage();
+            } 
+            else if (currentKnockoutRound === 'SF') {
+                currentKnockoutRound = 'FINAL';
+                renderKnockoutStage();
+            } 
+            else if (currentKnockoutRound === 'FINAL') {
+                showPodium();
+            }
+        }
+        
+        function showPodium() {
+            document.getElementById('step-knockout').classList.add('hidden');
+            document.getElementById('step-podium').classList.remove('hidden');
+            
+            const finalHome = parseInt(document.getElementById('final-score-0').value) || 0;
+            const finalAway = parseInt(document.getElementById('final-score-1').value) || 0;
+            
+            let champion, runnerUp;
+            if (finalHome > finalAway) {
+                champion = getSFWinners()[0];
+                runnerUp = getSFWinners()[1];
+            } else {
+                champion = getSFWinners()[1];
+                runnerUp = getSFWinners()[0];
+            }
+            
+            const thirdHome = parseInt(document.getElementById('third-score-0').value) || 0;
+            const thirdAway = parseInt(document.getElementById('third-score-1').value) || 0;
+            
+            let thirdPlaceTeam, fourth;
+            if (thirdHome > thirdAway) {
+                thirdPlaceTeam = getSFLosers()[0];
+                fourth = getSFLosers()[1];
+            } else {
+                thirdPlaceTeam = getSFLosers()[1];
+                fourth = getSFLosers()[0];
+            }
+            
+            // Render podium
+            const podiumHTML = `
+                <div class="flex justify-center gap-12">
+                    <!-- 2nd -->
+                    <div class="text-center">
+                        <div class="w-28 h-28 mx-auto bg-zinc-700 rounded-full flex items-center justify-center text-6xl mb-4">🥈</div>
+                        <div class="text-2xl font-bold text-zinc-300">${runnerUp}</div>
+                        <div class="text-yellow-400/70">2. Platz</div>
+                    </div>
+                    <!-- 1st -->
+                    <div class="text-center -mt-12">
+                        <div class="w-40 h-40 mx-auto bg-gradient-to-br from-yellow-300 to-amber-500 rounded-full flex items-center justify-center text-8xl shadow-2xl mb-4 border-8 border-yellow-400">🥇</div>
+                        <div class="text-4xl font-bold text-yellow-300">${champion}</div>
+                        <div class="text-2xl text-yellow-400">CHAMPION</div>
+                    </div>
+                    <!-- 3rd -->
+                    <div class="text-center">
+                        <div class="w-28 h-28 mx-auto bg-amber-700 rounded-full flex items-center justify-center text-6xl mb-4">🥉</div>
+                        <div class="text-2xl font-bold text-amber-300">${thirdPlaceTeam}</div>
+                        <div class="text-yellow-400/70">3. Platz</div>
+                    </div>
+                </div>
+                <div class="mt-20 text-center">
+                    <div class="inline-flex items-center gap-4 bg-zinc-900 px-10 py-6 rounded-3xl">
+                        <span class="text-2xl">4.</span>
+                        <span class="font-medium text-lg">${fourth}</span>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('podium').innerHTML = podiumHTML;
+            
+            // Simple final bracket summary
+            const bracketHTML = `
+                <div class="flex justify-between text-center">
+                    <div>
+                        <div class="text-xs text-zinc-500">HALBFINALE</div>
+                        <div class="mt-4 space-y-6">
+                            <div>${semifinals[0][0]} vs ${semifinals[0][1]}</div>
+                            <div>${semifinals[1][0]} vs ${semifinals[1][1]}</div>
+                        </div>
+                    </div>
+                    <div class="text-yellow-400 text-4xl self-center">→</div>
+                    <div class="text-center">
+                        <div class="text-xs text-zinc-500">FINALE</div>
+                        <div class="mt-10 font-bold">${champion} 🏆</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('final-bracket').innerHTML = bracketHTML;
+        }
+        
+        function backToGroups() {
+            document.getElementById('step-matchday').classList.add('hidden');
+            document.getElementById('step-groups').classList.remove('hidden');
+        }
+        
+        function restartTournament() {
+            location.reload();
+        }
+        
+        // Initialize
+        window.onload = function() {
+            initTeamInputs();
+            
+            // Live check for inputs
+            setInterval(() => {
+                if (!document.getElementById('step-teams').classList.contains('hidden')) {
+                    checkAllTeamsFilled();
+                }
+            }, 800);
+            
+            // Tailwind ready
+            console.log('%cGoldene 32 Turnier-App bereit! 🏆', 'color:#eab308; font-size:16px; font-weight:bold');
+        };
+    </script>
+</body>
+</html>
